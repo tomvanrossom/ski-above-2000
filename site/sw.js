@@ -5,7 +5,7 @@ const SHELL = [
   "best-value.js", "compare.js", "area-chart.js", "area-map.js", "area.js", "data/areas.json", "data/meta.json",
 ];
 // Versioned or immutable third-party files; map tiles and roses are left to the browser's HTTP cache.
-const CACHE_FIRST_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const CACHE_FIRST_HOSTS = ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

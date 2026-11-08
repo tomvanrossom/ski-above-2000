@@ -5,6 +5,9 @@ const MAP_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">Op
 const MAP_COLOURS = { novice: "#2e9a4f", easy: "#2169c4", intermediate: "#d1342b", advanced: "#1b1b1b" };
 const LIFT_COLOUR = "#7a3fb0";
 const START_ZOOM = 13;
+// Rotation options are read by leaflet-rotate and ignored by plain Leaflet if the plugin fails to load.
+const MAP_OPTIONS = { scrollWheelZoom: false, rotate: true, touchRotate: true, shiftKeyRotate: true,
+  rotateControl: { closeOnZeroBearing: false, position: "topleft" } };
 const HIGHLIGHT_STYLE = { color: "#ffd84d", weight: 12, opacity: 0.9, lineCap: "round", interactive: false };
 
 let pisteMap = null;
@@ -72,15 +75,22 @@ function drawLifts(layer, lifts, showLow) {
 
 function ensureMap(slug, pieces) {
   if (pisteMap?.slug === slug) return pisteMap;
-  pisteMap?.map.remove();
-  const box = el("div", { class: "map-box" });
-  const map = L.map(box, { scrollWheelZoom: false });
+  pisteMap?.map?.remove();
+  const bounds = L.latLngBounds(pieces.flatMap(([, segments]) => segments.flatMap((s) => s.line)));
+  pisteMap = { slug, box: el("div", { class: "map-box" }), map: null, bounds, highlight: L.layerGroup(), layer: L.layerGroup(),
+    section: el("section") };
+  return pisteMap;
+}
+
+// leaflet-rotate sizes its panes on creation, so the map is only created once its box is in the page.
+function createMap(m) {
+  const map = L.map(m.box, MAP_OPTIONS);
   L.tileLayer(MAP_TILES, { maxZoom: 17, opacity: 0.55, attribution: MAP_ATTRIBUTION }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
-  const bounds = L.latLngBounds(pieces.flatMap(([, segments]) => segments.flatMap((s) => s.line)));
-  const highlight = L.layerGroup().addTo(map);
-  pisteMap = { slug, box, map, bounds, isFitted: false, highlight, layer: L.layerGroup().addTo(map), section: el("section") };
-  return pisteMap;
+  m.highlight.addTo(map);
+  m.layer.addTo(map);
+  map.setView(m.bounds.getCenter(), START_ZOOM);
+  return map;
 }
 
 function highlightPiste(highlight, segments) {
@@ -128,8 +138,6 @@ function renderMapSection(all, lines, controls) {
 
 function settleMap() {
   if (!pisteMap?.box.isConnected) return;
-  pisteMap.map.invalidateSize();
-  if (pisteMap.isFitted) return;
-  pisteMap.map.setView(pisteMap.bounds.getCenter(), START_ZOOM);
-  pisteMap.isFitted = true;
+  if (pisteMap.map) pisteMap.map.invalidateSize();
+  else pisteMap.map = createMap(pisteMap);
 }

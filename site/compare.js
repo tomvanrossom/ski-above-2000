@@ -139,7 +139,7 @@ async function drawMiniMap(box) {
     box.replaceWith("–");
     return;
   }
-  const map = L.map(box, { scrollWheelZoom: false, attributionControl: false });
+  const map = L.map(box, { ...MAP_OPTIONS, attributionControl: false });
   L.tileLayer(MAP_TILES, { maxZoom: 17, opacity: 0.55 }).addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
   const mini = { layer: L.layerGroup().addTo(map), segments, lifts: lines.lifts };
